@@ -616,15 +616,23 @@ function _restoreSavedSettings() {
 
 async function _loadEndpoints() {
   try {
-    const res = await fetch(`${_apiBase}/api/model-endpoints`, { credentials: 'same-origin' });
+    const res = await fetch(`${_apiBase}/api/models`, { credentials: 'same-origin' });
     if (!res.ok) return;
-    _endpoints = await res.json();
+    const data = await res.json();
+    // Normalise /api/models items → same shape _populateModels expects
+    _endpoints = (data.items || [])
+      .filter(e => e.model_type === 'llm' || !e.model_type)
+      .map(e => ({
+        id: e.endpoint_id,
+        name: e.endpoint_name,
+        models: [...(e.models || []), ...(e.models_extra || [])],
+      }));
     const sel = document.getElementById('research-endpoint');
     if (!sel) return;
-    _endpoints.filter(e => e.is_enabled && e.model_type === 'llm').forEach(ep => {
+    _endpoints.forEach(ep => {
       const opt = document.createElement('option');
       opt.value = ep.id;
-      opt.textContent = ep.name || ep.base_url;
+      opt.textContent = ep.name || ep.id;
       sel.appendChild(opt);
     });
   } catch {}

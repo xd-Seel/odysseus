@@ -4,8 +4,13 @@ import asyncio
 import json
 import logging
 import os
-import pty
-import fcntl
+import sys as _sys
+if _sys.platform != "win32":
+    import pty
+    import fcntl
+else:
+    pty = None  # type: ignore
+    fcntl = None  # type: ignore
 import shlex
 import shutil
 import uuid
